@@ -1,0 +1,108 @@
+name: Publish model
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publish-model.yml
+      - site/**
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  MODEL_REPO: mlc-ai/Qwen2.5-Coder-1.5B-Instruct-q4f32_1-MLC
+  MODEL_REVISION: 0d603ead13079d75115c46fc5429401fd5166509
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Copy the site and license
+        run: |
+          cp -R site _site
+          cp LICENSE _site/LICENSE
+
+      - name: Install huggingface_hub
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install huggingface_hub
+
+      - name: Download the model
+        run: |
+          "$RUNNER_TEMP/venv/bin/hf" download "$MODEL_REPO" \
+            --revision "$MODEL_REVISION" \
+            --local-dir _site/resolve/main
+          find _site -type d -name .cache -prune -exec rm -rf {} +
+
+      - name: Check the build folder
+        run: |
+          links=$(find _site -type l)
+          if [ -n "$links" ]; then
+            echo "::error::Symlinks found in _site: $links"
+            exit 1
+          fi
+
+          size=$(du -sb _site | cut -f1)
+          echo "_site is $size bytes"
+          if [ "$size" -gt 950000000 ]; then
+            echo "::error::_site is over 950 MB"
+            exit 1
+          fi
+
+          missing=0
+          for file in mlc-chat-config.json tokenizer.json tensor-cache.json params_shard_{0..29}.bin; do
+            if [ ! -f "_site/resolve/main/$file" ]; then
+              echo "::error::Missing resolve/main/$file"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+          # The model repo has a .gitattributes file, and every file is published.
+          include-hidden-files: true
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+      - name: Check the published files
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for file in mlc-chat-config.json params_shard_0.bin; do
+            url="${PAGE_URL%/}/resolve/main/$file"
+            ok=0
+            # A new deployment can take a short while to reach the CDN.
+            for attempt in 1 2 3 4 5 6; do
+              status=$(curl -sS -H "Origin: https://bailey-forbes.com" \
+                -D headers.txt -o /dev/null -w '%{http_code}' "$url") || status=000
+              if [ "$status" = 200 ] && grep -qi '^access-control-allow-origin:' headers.txt; then
+                ok=1
+                break
+              fi
+              echo "Attempt $attempt: $url returned $status without a usable response"
+              sleep 10
+            done
+            if [ "$ok" != 1 ]; then
+              echo "::error::$url did not return 200 with access-control-allow-origin"
+              exit 1
+            fi
+            echo "OK: $url"
+          done
