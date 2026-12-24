@@ -6,11 +6,11 @@ No model files are committed here. The [Publish model](.github/workflows/publish
 
 ## Model and license
 
-The model is [Qwen2.5-Coder-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct).
+The model is [LFM3-1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B).
 
-- **Authors:** Qwen
-- **Converted for browsers by:** MLC (mlc-ai), as [Qwen2.5-Coder-1.5B-Instruct-q4f32_1-MLC](https://huggingface.co/mlc-ai/Qwen2.5-Coder-1.5B-Instruct-q4f32_1-MLC)
-- **License:** Apache 2.0 (see [LICENSE](LICENSE))
+- **Authors:** Liquid AI
+- **Converted for browsers by:** MLC (mlc-ai), as [LFM3-1.7B-q4f32_1-MLC](https://huggingface.co/mlc-ai/LFM3-1.7B-q4f32_1-MLC)
+- **License:** LFM Open License v1.0 (see [LICENSE](LICENSE)). It does not license commercial use by anyone with annual revenue of $10 million or more.
 
 ## Changing the model
 
@@ -21,6 +21,6 @@ Edit these two values under `env` at the top of `.github/workflows/publish-model
 
 Also check the following, which are specific to the current model:
 
-- The workflow expects `params_shard_0.bin` to `params_shard_29.bin`. Change that range in the "Check the build folder" step to match the new model.
-- The run fails if the built site is over 950 MB.
+- The workflow expects `params_shard_0.bin` to `params_shard_31.bin`. Change that range in the "Check the build folder" step to match the new model.
+- The run fails if the built site is over 995 MB. GitHub Pages limits a published site to 1 GB.
 - Update the model name, authors, links and license in this file, `site/index.html` and `LICENSE`.

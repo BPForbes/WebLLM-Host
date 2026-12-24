@@ -18,8 +18,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  MODEL_REPO: mlc-ai/Qwen2.5-Coder-1.5B-Instruct-q4f32_1-MLC
-  MODEL_REVISION: 0d603ead13079d75115c46fc5429401fd5166509
+  MODEL_REPO: mlc-ai/LFM3-1.7B-q4f32_1-MLC
+  MODEL_REVISION: e7f24c15eb24d2c21418067a39f87961f05fd992
 
 jobs:
   publish:
@@ -57,13 +57,13 @@ jobs:
 
           size=$(du -sb _site | cut -f1)
           echo "_site is $size bytes"
-          if [ "$size" -gt 950000000 ]; then
-            echo "::error::_site is over 950 MB"
+          if [ "$size" -gt 995000000 ]; then
+            echo "::error::_site is over 995 MB"
             exit 1
           fi
 
           missing=0
-          for file in mlc-chat-config.json tokenizer.json tensor-cache.json params_shard_{0..29}.bin; do
+          for file in mlc-chat-config.json tokenizer.json tensor-cache.json params_shard_{0..31}.bin; do
             if [ ! -f "_site/resolve/main/$file" ]; then
               echo "::error::Missing resolve/main/$file"
               missing=1
